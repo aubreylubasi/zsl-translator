@@ -18,15 +18,16 @@ android {
         versionName "0.2.${buildNumber}"
     }
 
-    // One fixed key for every build. zsl-test.jks is a public test key kept in
-    // the repo. To use a private key instead, save it as the GitHub secrets
-    // ZSL_KEYSTORE_B64, ZSL_KEYSTORE_PASSWORD, ZSL_KEY_ALIAS, ZSL_KEY_PASSWORD.
+    // The signing key is never kept in the repo. GitHub Actions rebuilds it from
+    // the secrets ZSL_KEYSTORE_B64, ZSL_KEYSTORE_PASSWORD, ZSL_KEY_ALIAS and
+    // ZSL_KEY_PASSWORD. For a local build, set the same names (ZSL_KEYSTORE is
+    // the path to your .jks file).
     signingConfigs {
         release {
-            storeFile file(System.getenv('ZSL_KEYSTORE') ?: 'zsl-test.jks')
-            storePassword System.getenv('ZSL_KEYSTORE_PASSWORD') ?: 'zsl-test-key'
-            keyAlias System.getenv('ZSL_KEY_ALIAS') ?: 'zsl'
-            keyPassword System.getenv('ZSL_KEY_PASSWORD') ?: 'zsl-test-key'
+            storeFile System.getenv('ZSL_KEYSTORE') ? file(System.getenv('ZSL_KEYSTORE')) : null
+            storePassword System.getenv('ZSL_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ZSL_KEY_ALIAS')
+            keyPassword System.getenv('ZSL_KEY_PASSWORD')
             enableV1Signing true
             enableV2Signing true
             enableV3Signing true

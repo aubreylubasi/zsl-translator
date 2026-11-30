@@ -67,11 +67,10 @@ Download **ZSL-Translator.apk** from the
 [latest test release](../../releases/tag/latest-apk). Open it on your phone and
 allow installs from that source. Point the back camera at the signer, or press
 **Flip** to sign to the front camera yourself. Every build is signed with the
-same key (`app/android/app/zsl-test.jks`), so a new APK installs straight over
-the last one. Builds from before 21 Nov 2026 used a different key: uninstall
-those once first. The test key is public, so for a real release save a private
-key as the secrets `ZSL_KEYSTORE_B64`, `ZSL_KEYSTORE_PASSWORD`, `ZSL_KEY_ALIAS`
-and `ZSL_KEY_PASSWORD`; the workflow then uses it instead.
+same private key, so a new APK installs straight over the last one. The key is
+not in this repo: GitHub Actions loads it from the secrets `ZSL_KEYSTORE_B64`,
+`ZSL_KEYSTORE_PASSWORD`, `ZSL_KEY_ALIAS` and `ZSL_KEY_PASSWORD`. Builds from
+before 30 Nov 2026 used an old public test key: uninstall those once first.
 
 If your head and shoulders aren't in view, or the hand is right up against the
 camera, the app says "Step back" and types nothing. The model measures the hand

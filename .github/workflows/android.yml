@@ -31,7 +31,7 @@ jobs:
       - name: Bundle the offline web app (MediaPipe engines + models)
         run: bash app/prepare.sh
 
-      - name: Use a private signing key if one is saved as a secret
+      - name: Load the signing key from secrets
         env:
           KS: ${{ secrets.ZSL_KEYSTORE_B64 }}
         run: |
@@ -40,7 +40,8 @@ jobs:
             echo "ZSL_KEYSTORE=$RUNNER_TEMP/zsl.jks" >> "$GITHUB_ENV"
             echo "Signing with the private key"
           else
-            echo "Signing with the fixed test key (app/android/app/zsl-test.jks)"
+            echo "::error::No signing key. Add ZSL_KEYSTORE_B64, ZSL_KEYSTORE_PASSWORD, ZSL_KEY_ALIAS and ZSL_KEY_PASSWORD under Settings > Secrets and variables > Actions."
+            exit 1
           fi
 
       - name: Build the signed release APK

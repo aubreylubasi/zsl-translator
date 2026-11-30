@@ -17,3 +17,7 @@ app/android/build/
 app/android/app/build/
 app/android/app/src/main/assets/
 app/android/local.properties
+
+# signing keys never go in the repo
+*.jks
+*.keystore
