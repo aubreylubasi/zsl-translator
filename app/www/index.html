@@ -90,6 +90,25 @@
   .sheet li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); font-size: 0.95rem; }
   .sheet li.empty { color: var(--muted); font-size: 0.88rem; border: 0; }
   .sheet .info { font-size: 0.75rem; color: var(--muted); margin-top: 0.7rem; }
+  .tools button { flex: 1 1 45%; }
+
+  .heard { font-size: 1.2rem; line-height: 1.4; max-height: 5.2em; overflow-y: auto; padding: 0.55rem 0.75rem; margin-bottom: 0.7rem; border-radius: 10px; background: rgba(111, 183, 255, 0.1); border-left: 4px solid #6FB7FF; color: #DCEBFF; }
+  .heard.live::before { content: "Heard: "; color: #6FB7FF; font-weight: 700; font-size: 0.85rem; }
+
+  .tvbar { margin-bottom: 0.3rem; }
+  .tvbar h2 { margin: 0 0 0.35rem; font-size: 1rem; color: var(--orange); }
+  .tvbar .stats { font-size: 0.85rem; color: var(--mint); line-height: 1.45; }
+  body.tvmode .out > .text, body.tvmode .out > .row, body.tvmode .out > .suggest { display: none; }
+  body.tvmode .out > .tvbar .row { display: flex; }
+  .stage.boxing { touch-action: none; cursor: crosshair; }
+  button:disabled { opacity: 0.45; }
+
+  .sheet ul.cands li { padding: 0; border: 0; }
+  button.cand { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 0.15rem; margin: 0.3rem 0; }
+  button.cand strong { font-size: 1.1rem; letter-spacing: 0.03em; }
+  button.cand span { font-size: 0.82rem; font-weight: 400; color: var(--mint); }
+  .rword { font-size: 2rem; font-weight: 800; margin: 0.2rem 0 0.3rem; letter-spacing: 0.02em; }
+  #rCanvas { display: block; width: 100%; background: var(--bg); border-radius: 10px; border: 1px solid var(--line); }
   [hidden] { display: none !important; }
   .foot { margin-top: 0.7rem; font-size: 0.75rem; color: var(--muted); }
   :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
@@ -121,6 +140,19 @@
 </main>
 
 <section class="out" aria-label="Translation">
+  <div class="tvbar" id="tvbar" hidden>
+    <h2>Learning from TV</h2>
+    <div class="stats" id="tvStats"></div>
+    <div class="row">
+      <button class="grow" id="tvBox" type="button">Box the interpreter</button>
+      <button class="primary grow" id="tvFind" type="button" disabled>Find signs</button>
+    </div>
+    <div class="row">
+      <button class="grow" id="tvListen" type="button">Listen</button>
+      <button class="grow" id="tvStop" type="button">Stop</button>
+    </div>
+  </div>
+  <div class="heard" id="heard" hidden aria-live="polite"></div>
   <div class="text" id="text" aria-live="polite"><span class="placeholder">Signs you hold still for half a second appear here.</span></div>
   <div class="suggest" id="suggest" hidden aria-label="Word suggestions"></div>
   <div class="row">
@@ -133,8 +165,10 @@
   <div class="row tools">
     <button class="grow" id="teachBtn" type="button">Teach a sign</button>
     <button class="grow" id="practice" type="button" aria-pressed="false">Practice</button>
+    <button class="grow" id="listen" type="button" aria-pressed="false">Listen</button>
+    <button class="grow" id="tvBtn" type="button">Learn from TV</button>
   </div>
-  <div class="foot">Works offline. Nothing is recorded or sent anywhere.<br>Privacy policy and terms: aubreylubasi.dev/privacy.html</div>
+  <div class="foot">Works offline. No video or sound is ever recorded.<br>Privacy policy and terms: aubreylubasi.dev/privacy.html</div>
 </section>
 
 <section class="sheet" id="teach" hidden aria-labelledby="tTitle">
@@ -163,12 +197,48 @@
   <div class="info" id="tInfo"></div>
 </section>
 
+<section class="sheet" id="ask" hidden aria-labelledby="aTitle">
+  <h2 id="aTitle"></h2>
+  <p id="aText"></p>
+  <div class="row">
+    <button class="primary grow" id="aYes" type="button">OK</button>
+    <button class="grow" id="aNo" type="button">Cancel</button>
+  </div>
+</section>
+
+<section class="sheet" id="review" hidden aria-labelledby="rTitle">
+  <div id="rListWrap">
+    <div class="head">
+      <h2 id="rTitle">Signs found</h2>
+      <button class="small" id="rClose" type="button">Close</button>
+    </div>
+    <p id="rIntro"></p>
+    <ul class="cands" id="rList"></ul>
+  </div>
+  <div id="rDetail" hidden>
+    <div class="head">
+      <div class="rword" id="rWord"></div>
+      <button class="small" id="rBack" type="button">Back</button>
+    </div>
+    <p id="rWhy"></p>
+    <canvas id="rCanvas" aria-label="Replays of the sign found, as stick figures"></canvas>
+    <label for="rName">Save it as</label>
+    <input type="text" id="rName" maxlength="24" autocapitalize="characters" autocomplete="off">
+    <div class="row">
+      <button class="primary grow" id="rAdd" type="button">Same sign: add it</button>
+      <button class="grow" id="rSkip" type="button">Not the same</button>
+    </div>
+  </div>
+</section>
+
 <script src="mediapipe/hands/hands.js"></script>
 <script src="mediapipe/pose/pose.js"></script>
 <script src="js/zsl.js"></script>
 <script src="js/personal.js"></script>
 <script src="js/suggest.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/newsminer.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

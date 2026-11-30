@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private PermissionRequest pending;
     private String pendingSave;
+    private SpeechBridge speech;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -60,6 +61,8 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Speaker(), "AndroidTTS");
         web.addJavascriptInterface(new Files(), "AndroidFiles");
+        speech = new SpeechBridge(this, web);
+        web.addJavascriptInterface(speech, "AndroidSpeech");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -119,6 +122,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == SpeechBridge.REQ_AUDIO) {
+            speech.onPermission(results);
+            return;
+        }
         if (code == REQ_CAMERA && pending != null) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) grantCamera(pending);
             else pending.deny();
@@ -184,6 +191,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        // never listen in the background
+        if (speech != null) speech.stop();
         if (web != null) web.onPause();
     }
 
@@ -196,6 +205,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (speech != null) speech.destroy();
         if (web != null) web.destroy();
         super.onDestroy();
     }

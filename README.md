@@ -80,7 +80,9 @@ against the shoulders, so without them its guesses can't be trusted.
   body tracking and the same model as the desktop version (`zsl_model.json`).
 - `app/android/`: a small Android wrapper that serves the app from inside the
   APK and blocks all internet access, so nothing leaves the phone.
-- `.github/workflows/android.yml`: GitHub builds a new APK on every push.
+- `.github/workflows/android.yml`: GitHub builds a new APK on every push to
+  main and publishes it. Pull requests get a test build too (download it from
+  the run's page), without replacing the published one.
 
 ### Teach a sign, Practice and word suggestions (30 Nov)
 
@@ -110,6 +112,33 @@ against the shoulders, so without them its guesses can't be trusted.
   forgives a missing double letter (HELO gives HELLO) and one misread
   look-alike letter (THAMK gives THANK), and words you pick rise to the top.
 
+### Listen and Learn from TV (30 Nov)
+
+- **Listen:** turns speech into text on the screen, so a Deaf person can read
+  what a hearing person says back. It uses the phone's own on-device speech
+  recogniser (Android 12 or newer), so the sound stays on the phone. If a phone
+  has none, the app asks before it uses the normal speech service, which may
+  send the sound to Google. The app never records or keeps sound, only the
+  words, and it stops listening when you leave the app.
+- **Learn from TV:** point the phone at the news. While the phone listens to
+  the newsreader, it records the interpreter's hand numbers. **Box the
+  interpreter** lets you drag a box around them when they're small on screen,
+  and only that part is tracked, enlarged. **Find signs** then looks at each
+  word said 3 or more times (like "president") and finds the movement that
+  keeps coming 1 to 3 seconds after it. It compares those moments with random
+  moments from the same broadcast, so a resting hand or an everyday movement
+  doesn't count. Each sign it finds is shown as stick-figure replays drawn from
+  hand numbers. If they show the same movement, **Same sign: add it** saves the
+  matching clips as Teach takes in Words mode, and the app reads that sign from
+  then on. The sound only gives hints (interpreters sign in ZSL word order and
+  skip many English words), which is why a person checks every sign.
+  - Tested on a made-up 10-minute broadcast: it found the two planted signs,
+    every match landed on the real sign, and it rejected a word with no sign of
+    its own and the filler words (`node tests/test_tv.js`, about 1 second).
+    It hasn't been tried on a real broadcast yet.
+  - The footage belongs to ZNBC. Ask them before releasing a model trained on
+    signs learnt from their broadcasts.
+
 The **Letters / Words** button switches between two models: the alphabet
 (`app/www/zsl_model.json`) and word signs from the lesson videos
 (`app/www/zsl_words.json`, 17 greetings from Lesson 1 so far). The typed text
@@ -133,6 +162,7 @@ doesn't lose the alphabet.
 - [x] Don't type while the hand is moving (still-hand rule)
 - [ ] "Not a sign" examples from ZSL signers and ZNBC clips (the code is ready)
 - [x] Teach signs on the phone, practice mode, word suggestions
+- [x] Speech to text (Listen) and learning word signs from TV interpreters
 - [ ] Other direction: speech to sign
 
 ---
@@ -321,6 +351,10 @@ This scores the model on a person it has never seen.
 | `app/www/js/personal.js` | Teach: storing takes on the phone and mixing them with the model |
 | `app/www/js/suggest.js` | Word suggestions while spelling |
 | `app/www/js/coach.js` | Practice mode |
+| `app/www/js/speech.js` | Listen: speech to words, with the time each word was heard |
+| `app/www/js/newsminer.js` | Learn from TV: finds the sign that follows a spoken word |
+| `app/android/.../SpeechBridge.java` | The phone's on-device speech recogniser for the app |
+| `tests/test_tv.js` | Learn from TV on a made-up broadcast, and word timing |
 | `tests/test_teach.js` | Teach, suggestions and Practice, using the real phone models |
 | `tests/test_import_phone.py` | Phone export to training data |
 | `tests/test_typist.py` | Quick check of the typing rules, and that the phone app matches Python |
@@ -365,7 +399,7 @@ rebuilt for Zambia.
 
 ## Privacy and terms
 
-The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. If you use Teach a sign, the hand numbers from your takes (never video) are kept on the phone until you delete them or uninstall the app, and leave the phone only if you export them yourself. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
+The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. Listen and Learn from TV use the microphone through the phone's on-device speech recogniser: no sound is saved, only the words, and Learn from TV clears what it recorded when you stop. If the phone has no on-device recogniser, the app asks before using the normal one, which may send the sound to Google. If you use Teach a sign, the hand numbers from your takes (never video) are kept on the phone until you delete them or uninstall the app, and leave the phone only if you export them yourself. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
 
 ## Licence
 

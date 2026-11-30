@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
     paths: ["app/**", ".github/workflows/android.yml"]
+  # pull requests get a test build (downloadable from the run), but nothing is published
+  pull_request:
+    paths: ["app/**", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -61,6 +64,7 @@ jobs:
           path: ZSL-Translator.apk
 
       - name: Publish as the latest test release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -71,6 +75,7 @@ jobs:
             --notes "Offline Android test build from ${GITHUB_SHA::7}. Install it by opening the APK on your phone and allowing installs from this source. Builds from now on share one signing key, so a new one installs over the last. If a build from before 21 Nov 2026 is installed, uninstall it once first."
 
       - name: Also keep a copy on the apk branch
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           mkdir -p /tmp/out && cp ZSL-Translator.apk /tmp/out/
           git config user.name "github-actions[bot]"
