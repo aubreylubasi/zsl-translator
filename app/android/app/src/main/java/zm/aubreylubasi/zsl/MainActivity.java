@@ -2,6 +2,7 @@ package zm.aubreylubasi.zsl;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -19,6 +20,8 @@ import android.webkit.WebViewClient;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
@@ -29,11 +32,13 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_CAMERA = 1;
+    private static final int REQ_SAVE = 2;
 
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private PermissionRequest pending;
+    private String pendingSave;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,6 +59,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
 
         web.addJavascriptInterface(new Speaker(), "AndroidTTS");
+        web.addJavascriptInterface(new Files(), "AndroidFiles");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
@@ -120,6 +126,26 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_SAVE) return;
+        boolean ok = false;
+        String text = pendingSave;
+        pendingSave = null;
+        if (result == RESULT_OK && data != null && data.getData() != null && text != null) {
+            try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+                if (out != null) {
+                    out.write(text.getBytes(StandardCharsets.UTF_8));
+                    ok = true;
+                }
+            } catch (IOException e) {
+                ok = false;
+            }
+        }
+        web.evaluateJavascript("window.__zslSaved && window.__zslSaved(" + ok + ")", null);
+    }
+
     private static String mimeFor(String path) {
         String p = path.toLowerCase(Locale.ROOT);
         if (p.endsWith(".html")) return "text/html";
@@ -130,6 +156,22 @@ public class MainActivity extends Activity {
         if (p.endsWith(".svg")) return "image/svg+xml";
         if (p.endsWith(".png")) return "image/png";
         return "application/octet-stream";
+    }
+
+    /** Lets the user save exported takes wherever they choose (Downloads, Drive...).
+     *  The system file picker does the writing, so the app needs no storage permission. */
+    private class Files {
+        @JavascriptInterface
+        public void save(String name, String text) {
+            runOnUiThread(() -> {
+                pendingSave = text;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                i.putExtra(Intent.EXTRA_TITLE, name);
+                startActivityForResult(i, REQ_SAVE);
+            });
+        }
     }
 
     private class Speaker {

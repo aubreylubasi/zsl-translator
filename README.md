@@ -82,6 +82,34 @@ against the shoulders, so without them its guesses can't be trusted.
   APK and blocks all internet access, so nothing leaves the phone.
 - `.github/workflows/android.yml`: GitHub builds a new APK on every push.
 
+### Teach a sign, Practice and word suggestions (30 Nov)
+
+- **Teach a sign:** record your own takes of a sign on the phone: a 3-second
+  countdown, then about two seconds of signing. Use it to fix a letter the app
+  keeps misreading for your hands, or to add a sign the model has never seen
+  (a name sign, a family word, a place). The new sign can be typed straight
+  away, with no computer and no retraining. Only hand numbers are kept, stored
+  compactly on the phone (about 11 KB a take).
+  - How it decides: next to the trained network sits a nearest-match check
+    against your takes. When your hand looks like one of your takes, your takes
+    get up to 85% of the say. When it looks like nothing you taught, the
+    network decides alone, so teaching one sign can't spoil the others. The
+    distance it counts as "close" is learnt from how much your own takes vary.
+  - You can also teach **Not a sign** (resting, scratching, moving between
+    signs) to stop junk letters, and tick **Signed with a movement** for word
+    signs that move.
+  - **Export takes** saves everything as a JSON file (Downloads, Drive,
+    anywhere). On the Mac, `python import_phone.py file.json` turns it into
+    training data, so the next trained model learns those signs for good.
+- **Practice:** the app names a sign, you sign it, it says right or wrong and
+  how long you took. Signs you miss come back more often and it lists the ones
+  to work on. Nothing is typed while practising. Progress stays on the phone.
+- **Word suggestions:** while spelling, up to three words appear above the
+  buttons; tap one to finish the word. The list has about 5,000 common English
+  words plus Zambian places, surnames and greetings (`app/www/words.txt`). It
+  forgives a missing double letter (HELO gives HELLO) and one misread
+  look-alike letter (THAMK gives THANK), and words you pick rise to the top.
+
 The **Letters / Words** button switches between two models: the alphabet
 (`app/www/zsl_model.json`) and word signs from the lesson videos
 (`app/www/zsl_words.json`, 17 greetings from Lesson 1 so far). The typed text
@@ -104,6 +132,7 @@ doesn't lose the alphabet.
 - [x] Offline Android app (MediaPipe runs on the phone)
 - [x] Don't type while the hand is moving (still-hand rule)
 - [ ] "Not a sign" examples from ZSL signers and ZNBC clips (the code is ready)
+- [x] Teach signs on the phone, practice mode, word suggestions
 - [ ] Other direction: speech to sign
 
 ---
@@ -249,6 +278,19 @@ python train.py
   letter) and **signs wrongly ignored**. You want both low.
 - If a video has one sign only, use `--label HELLO` instead of a CSV.
 
+## 4c. Signs taught on the phone
+
+In the app, **Teach a sign > Export takes**, save the file and copy it to the Mac:
+
+```bash
+python import_phone.py ~/Downloads/zsl-teach-P01-2026-11-30.json
+python train.py
+python train.py --data data/words --phone-out app/www/zsl_words.json   # if you taught word signs
+```
+
+Letters-mode takes go to `data/`, words-mode takes to `data/words/`, and signs
+marked "Signed with a movement" are added to `labels/phone.txt`.
+
 ## 5. Honest test
 
 Record someone new (for example P09), then run:
@@ -275,6 +317,12 @@ This scores the model on a person it has never seen.
 | `zsl/features.py` | Turns hand points into numbers the model learns from |
 | `zsl/typist.py` | Still-hand meter and the rules for when a sign gets typed |
 | `zsl/jsonmodel.py` | Lets `live.py` use the phone app's model file |
+| `import_phone.py` | Turns takes exported from the phone into training data |
+| `app/www/js/personal.js` | Teach: storing takes on the phone and mixing them with the model |
+| `app/www/js/suggest.js` | Word suggestions while spelling |
+| `app/www/js/coach.js` | Practice mode |
+| `tests/test_teach.js` | Teach, suggestions and Practice, using the real phone models |
+| `tests/test_import_phone.py` | Phone export to training data |
 | `tests/test_typist.py` | Quick check of the typing rules, and that the phone app matches Python |
 | `tests/test_captions.py` | Quick check of caption reading, damaged-video handling and the speed column |
 | `app/` | The offline Android app (see above) |
@@ -317,7 +365,7 @@ rebuilt for Zambia.
 
 ## Privacy and terms
 
-The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
+The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. If you use Teach a sign, the hand numbers from your takes (never video) are kept on the phone until you delete them or uninstall the app, and leave the phone only if you export them yourself. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
 
 ## Licence
 
