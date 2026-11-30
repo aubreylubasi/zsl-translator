@@ -42,6 +42,9 @@ jobs:
             echo "$KS" | base64 -d > "$RUNNER_TEMP/zsl.jks"
             echo "ZSL_KEYSTORE=$RUNNER_TEMP/zsl.jks" >> "$GITHUB_ENV"
             echo "Signing with the private key"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            echo "::notice::No signing key for this pull request build, so it makes a debug APK to check the app builds. Uninstall the app before installing it."
+            echo "ZSL_DEBUG_BUILD=1" >> "$GITHUB_ENV"
           else
             echo "::error::No signing key. Add ZSL_KEYSTORE_B64, ZSL_KEYSTORE_PASSWORD, ZSL_KEY_ALIAS and ZSL_KEY_PASSWORD under Settings > Secrets and variables > Actions."
             exit 1
@@ -53,10 +56,20 @@ jobs:
           ZSL_KEYSTORE_PASSWORD: ${{ secrets.ZSL_KEYSTORE_PASSWORD }}
           ZSL_KEY_ALIAS: ${{ secrets.ZSL_KEY_ALIAS }}
           ZSL_KEY_PASSWORD: ${{ secrets.ZSL_KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          if [ -n "${ZSL_DEBUG_BUILD:-}" ]; then
+            gradle assembleDebug --no-daemon --stacktrace
+          else
+            gradle assembleRelease --no-daemon --stacktrace
+          fi
 
       - name: Name the APK
-        run: cp app/android/app/build/outputs/apk/release/app-release.apk ZSL-Translator.apk
+        run: |
+          if [ -n "${ZSL_DEBUG_BUILD:-}" ]; then
+            cp app/android/app/build/outputs/apk/debug/app-debug.apk ZSL-Translator.apk
+          else
+            cp app/android/app/build/outputs/apk/release/app-release.apk ZSL-Translator.apk
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
