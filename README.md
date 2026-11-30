@@ -80,7 +80,64 @@ against the shoulders, so without them its guesses can't be trusted.
   body tracking and the same model as the desktop version (`zsl_model.json`).
 - `app/android/`: a small Android wrapper that serves the app from inside the
   APK and blocks all internet access, so nothing leaves the phone.
-- `.github/workflows/android.yml`: GitHub builds a new APK on every push.
+- `.github/workflows/android.yml`: GitHub builds a new APK on every push to
+  main and publishes it. Pull requests get a test build too (download it from
+  the run's page), without replacing the published one.
+
+### Teach a sign, Practice and word suggestions (30 Nov)
+
+- **Teach a sign:** record your own takes of a sign on the phone: a 3-second
+  countdown, then about two seconds of signing. Use it to fix a letter the app
+  keeps misreading for your hands, or to add a sign the model has never seen
+  (a name sign, a family word, a place). The new sign can be typed straight
+  away, with no computer and no retraining. Only hand numbers are kept, stored
+  compactly on the phone (about 11 KB a take).
+  - How it decides: next to the trained network sits a nearest-match check
+    against your takes. When your hand looks like one of your takes, your takes
+    get up to 85% of the say. When it looks like nothing you taught, the
+    network decides alone, so teaching one sign can't spoil the others. The
+    distance it counts as "close" is learnt from how much your own takes vary.
+  - You can also teach **Not a sign** (resting, scratching, moving between
+    signs) to stop junk letters, and tick **Signed with a movement** for word
+    signs that move.
+  - **Export takes** saves everything as a JSON file (Downloads, Drive,
+    anywhere). On the Mac, `python import_phone.py file.json` turns it into
+    training data, so the next trained model learns those signs for good.
+- **Practice:** the app names a sign, you sign it, it says right or wrong and
+  how long you took. Signs you miss come back more often and it lists the ones
+  to work on. Nothing is typed while practising. Progress stays on the phone.
+- **Word suggestions:** while spelling, up to three words appear above the
+  buttons; tap one to finish the word. The list has about 5,000 common English
+  words plus Zambian places, surnames and greetings (`app/www/words.txt`). It
+  forgives a missing double letter (HELO gives HELLO) and one misread
+  look-alike letter (THAMK gives THANK), and words you pick rise to the top.
+
+### Listen and Learn from TV (30 Nov)
+
+- **Listen:** turns speech into text on the screen, so a Deaf person can read
+  what a hearing person says back. It uses the phone's own on-device speech
+  recogniser (Android 12 or newer), so the sound stays on the phone. If a phone
+  has none, the app asks before it uses the normal speech service, which may
+  send the sound to Google. The app never records or keeps sound, only the
+  words, and it stops listening when you leave the app.
+- **Learn from TV:** point the phone at the news. While the phone listens to
+  the newsreader, it records the interpreter's hand numbers. **Box the
+  interpreter** lets you drag a box around them when they're small on screen,
+  and only that part is tracked, enlarged. **Find signs** then looks at each
+  word said 3 or more times (like "president") and finds the movement that
+  keeps coming 1 to 3 seconds after it. It compares those moments with random
+  moments from the same broadcast, so a resting hand or an everyday movement
+  doesn't count. Each sign it finds is shown as stick-figure replays drawn from
+  hand numbers. If they show the same movement, **Same sign: add it** saves the
+  matching clips as Teach takes in Words mode, and the app reads that sign from
+  then on. The sound only gives hints (interpreters sign in ZSL word order and
+  skip many English words), which is why a person checks every sign.
+  - Tested on a made-up 10-minute broadcast: it found the two planted signs,
+    every match landed on the real sign, and it rejected a word with no sign of
+    its own and the filler words (`node tests/test_tv.js`, about 1 second).
+    It hasn't been tried on a real broadcast yet.
+  - The footage belongs to ZNBC. Ask them before releasing a model trained on
+    signs learnt from their broadcasts.
 
 The **Letters / Words** button switches between two models: the alphabet
 (`app/www/zsl_model.json`) and word signs from the lesson videos
@@ -104,6 +161,8 @@ doesn't lose the alphabet.
 - [x] Offline Android app (MediaPipe runs on the phone)
 - [x] Don't type while the hand is moving (still-hand rule)
 - [ ] "Not a sign" examples from ZSL signers and ZNBC clips (the code is ready)
+- [x] Teach signs on the phone, practice mode, word suggestions
+- [x] Speech to text (Listen) and learning word signs from TV interpreters
 - [ ] Other direction: speech to sign
 
 ---
@@ -249,6 +308,19 @@ python train.py
   letter) and **signs wrongly ignored**. You want both low.
 - If a video has one sign only, use `--label HELLO` instead of a CSV.
 
+## 4c. Signs taught on the phone
+
+In the app, **Teach a sign > Export takes**, save the file and copy it to the Mac:
+
+```bash
+python import_phone.py ~/Downloads/zsl-teach-P01-2026-11-30.json
+python train.py
+python train.py --data data/words --phone-out app/www/zsl_words.json   # if you taught word signs
+```
+
+Letters-mode takes go to `data/`, words-mode takes to `data/words/`, and signs
+marked "Signed with a movement" are added to `labels/phone.txt`.
+
 ## 5. Honest test
 
 Record someone new (for example P09), then run:
@@ -275,6 +347,16 @@ This scores the model on a person it has never seen.
 | `zsl/features.py` | Turns hand points into numbers the model learns from |
 | `zsl/typist.py` | Still-hand meter and the rules for when a sign gets typed |
 | `zsl/jsonmodel.py` | Lets `live.py` use the phone app's model file |
+| `import_phone.py` | Turns takes exported from the phone into training data |
+| `app/www/js/personal.js` | Teach: storing takes on the phone and mixing them with the model |
+| `app/www/js/suggest.js` | Word suggestions while spelling |
+| `app/www/js/coach.js` | Practice mode |
+| `app/www/js/speech.js` | Listen: speech to words, with the time each word was heard |
+| `app/www/js/newsminer.js` | Learn from TV: finds the sign that follows a spoken word |
+| `app/android/.../SpeechBridge.java` | The phone's on-device speech recogniser for the app |
+| `tests/test_tv.js` | Learn from TV on a made-up broadcast, and word timing |
+| `tests/test_teach.js` | Teach, suggestions and Practice, using the real phone models |
+| `tests/test_import_phone.py` | Phone export to training data |
 | `tests/test_typist.py` | Quick check of the typing rules, and that the phone app matches Python |
 | `tests/test_captions.py` | Quick check of caption reading, damaged-video handling and the speed column |
 | `app/` | The offline Android app (see above) |
@@ -317,7 +399,7 @@ rebuilt for Zambia.
 
 ## Privacy and terms
 
-The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
+The app uses the camera only to follow hand positions on the phone. It never saves or sends video, has no internet permission, and has no accounts or analytics. Listen and Learn from TV use the microphone through the phone's on-device speech recogniser: no sound is saved, only the words, and Learn from TV clears what it recorded when you stop. If the phone has no on-device recogniser, the app asks before using the normal one, which may send the sound to Google. If you use Teach a sign, the hand numbers from your takes (never video) are kept on the phone until you delete them or uninstall the app, and leave the phone only if you export them yourself. Full policy: [aubreylubasi.dev/privacy.html](https://aubreylubasi.dev/privacy.html#zsl-translator). Terms: [aubreylubasi.dev/terms.html](https://aubreylubasi.dev/terms.html).
 
 ## Licence
 
