@@ -1,0 +1,13 @@
+# Made by caption_segments.py from sol_places.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+PLACE,4.27,7.20,1
+HOUSE,7.20,10.67,1
+WC,10.93,13.07,1
+UNIVERSITY,18.40,21.33,1
+STORE,21.33,24.53,1
+HOSPITAL,24.53,27.47,1
+CHURCH,29.87,32.53,1
+RESTAURANT,34.40,36.00,1
+PARK,36.00,39.73,1
+WORLD,39.73,43.20,1
+ZAMBIA,43.47,45.87,1

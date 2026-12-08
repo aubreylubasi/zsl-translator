@@ -1,0 +1,20 @@
+# Made by caption_segments.py from sol_greetings.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+HELLO,6.67,8.00,1
+GOOD MORNING,12.00,13.07,1
+GOOD AFTERNOON,14.40,16.27,1
+GOOD NIGHT,17.87,19.20,1
+HOW ARE YOU,20.80,22.13,1
+GOOD,23.20,24.53,1
+OK,25.87,28.53,1
+BAD,29.60,30.93,1
+SO-SO,32.00,34.13,1
+EXCUSE ME,36.00,37.87,1
+DEAF,38.93,40.53,1
+HEARING,42.13,43.73,1
+NAME,45.07,46.93,1
+LAST NAME,48.27,49.87,1
+UNDERSTAND,54.40,56.00,1
+PLEASE,57.33,58.93,1
+THANK YOU,60.27,61.60,1
+AGAIN,62.67,64.00,1

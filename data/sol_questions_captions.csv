@@ -1,0 +1,10 @@
+# Made by caption_segments.py from sol_questions.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+QUESTION,4.27,5.60,1
+WHO,6.67,8.80,1
+WHAT,8.80,10.93,1
+WHERE,11.20,15.73,1
+WHEN,15.73,18.13,1
+HOW,18.13,20.27,1
+HOW MANY,20.27,22.67,1
+WHICH,22.67,24.80,1

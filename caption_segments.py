@@ -67,6 +67,21 @@ def clean_label(text):
     return text.upper()
 
 
+def keep_words(label):
+    """Free-floating captions pick up stray marks ("ETD FISHERMAN"). Keep only real
+    English words and numbers, when the wordfreq package is installed."""
+    if label is None:
+        return None
+    try:
+        from wordfreq import zipf_frequency
+    except ImportError:
+        return label
+    words = [w for w in label.split()
+             if w.isdigit() or (len(w) > 1 and zipf_frequency(w.lower(), "en") >= 2.0)
+             or w in ("A", "I")]
+    return " ".join(words) or None
+
+
 def title_mask(gray_bar):
     """White caption title (first line of the bar) as a mask, without the quote marks."""
     h, w = gray_bar.shape
@@ -90,14 +105,67 @@ def title_mask(gray_bar):
     return keep
 
 
-def ocr(mask, tmpdir):
+WHITE_LEVEL = 215  # --white-level: raise it (e.g. 250) when the text sits on a white shirt
+
+
+def white_mask(bar_bgr):
+    """White caption text on any background (no dark bar): bright, colourless pixels,
+    keeping only blobs shaped like letters."""
+    hsv = cv2.cvtColor(bar_bgr, cv2.COLOR_BGR2HSV)
+    m = ((hsv[..., 2] > WHITE_LEVEL) & (hsv[..., 1] < 45)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    h = m.shape[0]
+    keep = np.zeros(m.shape, bool)
+    for i in range(1, n):
+        x, y, cw, ch, area = st[i]
+        if area > 8 and 0.08 * h < ch < 0.8 * h and cw < 1.5 * ch + 4:
+            keep |= lab == i
+    return keep
+
+
+def dark_mask(bar_bgr):
+    """Dark caption text straight on a light background (no box)."""
+    hsv = cv2.cvtColor(bar_bgr, cv2.COLOR_BGR2HSV)
+    m = (hsv[..., 2] < 100).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 8)
+    h = m.shape[0]
+    keep = np.zeros(m.shape, bool)
+    for i in range(1, n):
+        x, y, cw, ch, area = st[i]
+        if area > 8 and 0.04 * h < ch < 0.5 * h and cw < 1.5 * ch + 4:
+            keep |= lab == i
+    return keep
+
+
+def boxed_mask(bar_bgr):
+    """Dark caption text inside a white box ("GOOD MORNING" style): find the biggest
+    white box, keep the dark letters inside it."""
+    grey = cv2.cvtColor(bar_bgr, cv2.COLOR_BGR2GRAY)
+    bright = (grey > 215).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(bright, 8)
+    if n < 2:
+        return np.zeros(grey.shape, bool)
+    i = 1 + int(np.argmax(st[1:, 4]))
+    x, y, cw, ch, area = st[i]
+    if area < 0.04 * grey.size or area < 0.45 * cw * ch:
+        return np.zeros(grey.shape, bool)
+    keep = np.zeros(grey.shape, bool)
+    inside = grey[y:y + ch, x:x + cw] < 110
+    keep[y:y + ch, x:x + cw] = inside
+    return keep
+
+
+def ocr(mask, tmpdir, psm=7):
     img = np.where(mask, 0, 255).astype(np.uint8)
-    img = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    img = cv2.resize(img, None, fx=2 if psm == 7 else 3, fy=2 if psm == 7 else 3,
+                     interpolation=cv2.INTER_CUBIC)
+    if psm != 7:
+        img = cv2.GaussianBlur(img, (3, 3), 0)
     img = cv2.copyMakeBorder(img, 40, 40, 40, 40, cv2.BORDER_CONSTANT, value=255)
     path = os.path.join(tmpdir, "line.png")
     cv2.imwrite(path, img)
-    out = subprocess.run(["tesseract", path, "-", "--psm", "7"], capture_output=True, text=True)
-    return out.stdout.strip()
+    out = subprocess.run(["tesseract", path, "-", "--psm", str(psm)], capture_output=True, text=True)
+    return " ".join(out.stdout.split())  # two-line captions ("timber mill / worker") -> one
 
 
 # ---------- grouping ----------
@@ -221,7 +289,7 @@ def bar_showing(grey, box):
     return float(((above - below) > 20).mean()) > 0.6
 
 
-def scan(video, box, tmpdir):
+def scan(video, box, tmpdir, style="bar"):
     cap = cv2.VideoCapture(video)
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT)) or 0
@@ -240,11 +308,19 @@ def scan(video, box, tmpdir):
             frozen = prev is not None and float(np.abs(small - prev).mean()) < FROZEN_DIFF
             prev = small
             grey = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
-            bar_on = bar_showing(grey, box)
-            bar = grey[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
-            mask = title_mask(bar) if bar_on else None
+            crop = fr[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
+            if style == "white":
+                bar_on, mask = True, white_mask(crop)
+            elif style == "boxed":
+                bar_on, mask = True, boxed_mask(crop)
+            elif style == "dark":
+                bar_on, mask = True, dark_mask(crop)
+            else:
+                bar_on = bar_showing(grey, box)
+                bar = grey[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
+                mask = title_mask(bar) if bar_on else None
             has_text = mask is not None and 0.001 < mask.mean() < 0.12
-            label = clean_label(ocr(mask, tmpdir)) if has_text else None
+            label = clean_label(ocr(mask, tmpdir, 7 if style == "bar" else 6)) if has_text else None
             samples.append((i / fps, label, frozen, bar_on))
             if total and (i // every) % int(30 * SAMPLE_FPS) == 0 and i:
                 print(f"  {100 * i // total}%")
@@ -289,6 +365,12 @@ def main():
     ap.add_argument("--skip", default="", help="signs to leave out, e.g. So,And")
     ap.add_argument("--box", default=DEFAULT_BOX, help=f"caption bar x0,y0,x1,y1 (default {DEFAULT_BOX})")
     ap.add_argument("--name", help="output name (default: video file name)")
+    ap.add_argument("--white-level", type=int, default=215,
+                    help="--style white: how bright the text is (default 215; 250 for text on white clothes)")
+    ap.add_argument("--style", default="bar", choices=["bar", "white", "boxed", "dark"],
+                    help="bar: white title on a dark bar (Lesson videos); white: white text on any "
+                         "background (ZNBC 5 Minutes a Day, many TikToks); boxed: dark text in a white box; "
+                         "dark: dark text on a light background")
     args = ap.parse_args()
 
     if not shutil.which("tesseract"):
@@ -298,6 +380,8 @@ def main():
     if not 0.1 <= args.speed <= 2:
         sys.exit("--speed should be between 0.1 and 2 (1 = real speed)")
     box = tuple(float(v) for v in args.box.split(","))
+    global WHITE_LEVEL
+    WHITE_LEVEL = args.white_level
     name = args.name or os.path.splitext(os.path.basename(args.video))[0]
     skip = {s.strip().upper() for s in args.skip.split(",") if s.strip()}
 
@@ -313,14 +397,17 @@ def main():
         video = repair(video)
 
     with tempfile.TemporaryDirectory() as tmp:
-        samples, step = scan(video, box, tmp)
+        samples, step = scan(video, box, tmp, args.style)
+    if ok:  # an undamaged video: a still picture is a title card or a held sign, not damage
+        samples = [(t, lab, False, b) for t, lab, _, b in samples]
     runs = group_samples([(t, lab, fr) for t, lab, fr, _ in samples], step)
 
     covered = np.zeros(len(samples), bool)
     times = np.array([s[0] for s in samples])
     for r in runs:
         covered |= (times >= r["start"]) & (times < r["end"])
-    unread = stretches(times, [s[3] and not c for s, c in zip(samples, covered)], step, 2.0)
+    unread = ([] if args.style != "bar" else
+              stretches(times, [s[3] and not c for s, c in zip(samples, covered)], step, 2.0))
     frozen = stretches(times, [s[2] for s in samples], step, 2.0)
 
     rows = []  # (tag, label, start, end)
