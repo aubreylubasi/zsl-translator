@@ -1,0 +1,17 @@
+# Made by caption_segments.py from sol_colors.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+COLOURS,5.07,7.20,1
+RED,8.53,9.87,1
+ORANGE,11.20,12.53,1
+YELLOW,13.60,15.20,1
+GREEN,16.80,17.87,1
+BLUE,18.67,20.00,1
+LIGHT BLUE,21.07,22.67,1
+PINK,23.73,25.07,1
+BROWN,26.40,28.00,1
+GOLD,29.07,30.93,1
+GREY,32.00,33.60,1
+BLACK,34.67,36.27,1
+WHITE,37.60,38.40,1
+LIGHT COLOUR,39.47,40.80,1
+DARK,41.87,43.20,1

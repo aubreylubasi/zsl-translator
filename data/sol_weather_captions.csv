@@ -1,0 +1,8 @@
+# Made by caption_segments.py from sol_weather.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+WEATHER,4.27,7.47,1
+SUNNY,7.73,9.87,1
+HOT,9.87,13.07,1
+WINDY,16.00,18.67,1
+RAINY,18.67,20.80,1
+SNOWY,20.80,24.27,1

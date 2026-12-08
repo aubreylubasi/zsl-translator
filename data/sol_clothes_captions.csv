@@ -1,0 +1,9 @@
+# Made by caption_segments.py from sol_clothes.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+SHIRT,5.07,8.80,1
+BELT,10.93,13.87,1
+COAT,13.87,17.60,1
+SKIRT,21.33,25.60,1
+SHOES,25.60,28.00,1
+SOCKS,28.00,31.73,1
+GLASSES,31.73,34.13,1

@@ -1,0 +1,19 @@
+# Made by caption_segments.py from sol_outdoors.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+NATURE,4.00,6.93,1
+SWAMP,7.20,10.40,1
+RIVER,10.67,13.87,1
+OCEAN,13.87,17.87,1
+TREE,18.13,20.53,1
+FLOWER,21.07,22.40,1
+LAND,23.73,25.33,1
+SUN,25.60,27.47,1
+MOON,27.47,31.20,1
+STARS,31.20,33.87,1
+LAKE,33.87,37.33,1
+WATERFALL,37.33,40.53,1
+SKY,40.53,43.73,1
+CLOUDS,43.73,47.47,1
+LIGHTNING,47.47,49.87,1
+RAIN,49.87,52.27,1
+SNOW,53.07,56.00,1

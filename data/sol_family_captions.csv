@@ -1,0 +1,22 @@
+# Made by caption_segments.py from sol_family.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+FAMILY,5.33,6.67,1
+PERSON,10.67,11.73,1
+BABY,12.00,13.87,1
+GIRL,14.13,16.27,1
+BOY,16.27,18.93,1
+WOMAN,18.93,22.67,1
+MAN,23.20,24.53,1
+HUSBAND,24.53,27.20,1
+MOTHER,29.87,31.73,1
+FATHER,32.00,34.13,1
+DAUGHTER,34.13,36.80,1
+SON,36.80,39.47,1
+SISTER,39.73,41.87,1
+BROTHER,42.40,44.00,1
+AUNT,44.00,46.40,1
+UNCLE,46.40,48.27,1
+COUSIN,48.27,50.67,1
+GRANDMOTHER,50.67,52.80,1
+GRANDDAUGHTER,55.20,58.40,1
+GRANDSON,58.67,61.07,1

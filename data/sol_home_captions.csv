@@ -1,0 +1,12 @@
+# Made by caption_segments.py from sol_home.mp4, labels checked by eye against the check picture. Rows starting with # are left out.
+label,start,end,speed
+HOME,6.13,6.93,1
+BED,16.00,19.47,1
+PILLOW,19.47,22.67,1
+LIGHT,22.67,23.73,1
+WINDOW,25.60,29.33,1
+DOOR,29.33,32.27,1
+SOFA,32.27,36.00,1
+TELEVISION,36.00,39.20,1
+FAN,41.87,45.33,1
+REFRIGERATOR,52.27,54.93,1

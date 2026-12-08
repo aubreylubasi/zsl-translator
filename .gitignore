@@ -8,6 +8,22 @@ data/*_preview.jpg
 data/*_captions.jpg
 .DS_Store
 
+# Private research data: never commit (landmarks, face points, video frames)
+data_holistic/
+**/face_private/
+**/qc_private/
+*_face.npz
+*.npz
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*_preview.jpg
+*_preview.png
+qc_sheet*.jpg
+data/*_captions.jpg
+
 # phone app build files
 app/node_modules/
 app/package-lock.json

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Blocks commits that include private research data: landmark files, face points,
+# videos, or check pictures with video frames. Turn on once per clone with:
+#   git config core.hooksPath .githooks
+bad=$(git diff --cached --name-only --diff-filter=ACMR | grep -E \
+  '(^|/)data_holistic/|(^|/)face_private/|(^|/)qc_private/|_face\.npz$|\.npz$|\.(mp4|mov|avi|mkv|webm)$|_preview\.(jpg|png)$|qc_sheet.*\.jpg$|_captions\.jpg$')
+if [ -n "$bad" ]; then
+  echo "Commit blocked: these files may contain private research data (landmarks, faces or video):"
+  echo "$bad" | sed 's/^/  /'
+  echo "Unstage them with: git restore --staged <file>"
+  exit 1
+fi
